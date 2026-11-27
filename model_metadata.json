@@ -1,0 +1,9 @@
+{
+  "architecture": "Embedding \u2192 LSTM \u2192 Dropout \u2192 Softmax",
+  "context_size": 20,
+  "dataset_rows": 3038,
+  "training_examples": 86549,
+  "vocabulary_size": 2500,
+  "best_validation_loss": 5.23,
+  "seed": 42
+}

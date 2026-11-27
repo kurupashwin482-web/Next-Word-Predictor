@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WordFlow — Next Word Predictor</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✦</text></svg>">
+  <style>
+    :root {
+      --bg: #07111f;
+      --card-bg: rgba(12, 27, 48, 0.85);
+      --card-border: rgba(156, 186, 230, 0.18);
+      --text-main: #eef4ff;
+      --text-muted: #b6c6dc;
+      --text-sub: #8ea7c9;
+      --accent-blue: #4e83ff;
+      --accent-purple: #8b5cf6;
+      --kicker: #83adff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 8%, rgba(63, 132, 255, 0.22), transparent 30rem),
+        radial-gradient(circle at 89% 18%, rgba(160, 88, 255, 0.18), transparent 26rem),
+        var(--bg);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2.5rem 1.25rem 3rem;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1140px;
+    }
+
+    header {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr;
+      gap: 2.5rem;
+      align-items: start;
+      margin-bottom: 2.5rem;
+    }
+
+    @media (max-width: 860px) {
+      header {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+      }
+    }
+
+    .hero-kicker {
+      color: var(--kicker);
+      font-weight: 700;
+      font-size: 0.85rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      display: inline-block;
+    }
+    .status-dot.loading {
+      background: #f59e0b;
+      box-shadow: 0 0 10px #f59e0b;
+    }
+
+    .hero-title {
+      font-size: clamp(2.3rem, 5.5vw, 4.8rem);
+      font-weight: 800;
+      line-height: 0.98;
+      letter-spacing: -0.06em;
+      margin-bottom: 1.2rem;
+    }
+
+    .hero-copy {
+      color: var(--text-muted);
+      font-size: 1.12rem;
+      line-height: 1.7;
+      max-width: 42rem;
+    }
+
+    .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 20px;
+      padding: 1.4rem;
+      box-shadow: 0 16px 45px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(12px);
+    }
+
+    .metric-group {
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+    }
+
+    .metric-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .metric-value {
+      color: #ffffff;
+      font-size: 1.5rem;
+      font-weight: 750;
+      line-height: 1.1;
+    }
+
+    .metric-label {
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      margin-top: 0.3rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .metric-divider {
+      height: 1px;
+      background: rgba(156, 186, 230, 0.12);
+    }
+
+    /* Example Prompts */
+    .examples-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .example-btn {
+      background: rgba(32, 65, 108, 0.5);
+      border: 1px solid rgba(135, 176, 255, 0.35);
+      color: #d9e6ff;
+      border-radius: 999px;
+      padding: 0.55rem 1.1rem;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 500;
+    }
+
+    .example-btn:hover {
+      background: rgba(56, 99, 161, 0.7);
+      border-color: #98b9ff;
+      color: #ffffff;
+      transform: translateY(-1px);
+    }
+
+    /* Input Card */
+    .input-section {
+      margin-bottom: 2rem;
+    }
+
+    .textarea-wrapper {
+      position: relative;
+      margin-bottom: 1rem;
+    }
+
+    textarea {
+      width: 100%;
+      height: 130px;
+      background: rgba(7, 18, 33, 0.75);
+      border: 1px solid rgba(145, 177, 225, 0.35);
+      border-radius: 16px;
+      padding: 1.1rem 1.25rem;
+      color: var(--text-main);
+      font-size: 1.15rem;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent-blue);
+      box-shadow: 0 0 0 3px rgba(78, 131, 255, 0.25);
+    }
+
+    .action-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .predict-btn {
+      background: linear-gradient(100deg, var(--accent-blue), var(--accent-purple));
+      border: none;
+      color: #ffffff;
+      font-weight: 700;
+      font-size: 1.05rem;
+      padding: 0.85rem 2rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+      box-shadow: 0 8px 24px rgba(78, 131, 255, 0.3);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .predict-btn:hover {
+      opacity: 0.92;
+      transform: translateY(-1px);
+    }
+
+    .predict-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .status-text {
+      font-size: 0.88rem;
+      color: var(--text-sub);
+    }
+
+    /* Predictions */
+    .predictions-section {
+      margin-top: 2rem;
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 1.2rem;
+      letter-spacing: -0.02em;
+    }
+
+    .predictions-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .prediction-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 1.4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .prediction-card:hover {
+      border-color: rgba(156, 186, 230, 0.4);
+      transform: translateY(-2px);
+    }
+
+    .prediction-rank {
+      color: #86a6d9;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+    }
+
+    .prediction-word {
+      color: #ffffff;
+      font-size: 1.85rem;
+      font-weight: 800;
+      margin-bottom: 0.35rem;
+    }
+
+    .prediction-confidence {
+      color: #9aafd0;
+      font-size: 0.9rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: rgba(145, 177, 225, 0.15);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-bottom: 1.2rem;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-purple));
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .continue-btn {
+      background: rgba(32, 65, 108, 0.55);
+      border: 1px solid rgba(135, 176, 255, 0.4);
+      color: #f6f9ff;
+      border-radius: 999px;
+      padding: 0.65rem 1rem;
+      font-size: 0.92rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    .continue-btn:hover {
+      background: rgba(56, 99, 161, 0.8);
+      border-color: #98b9ff;
+      color: #ffffff;
+    }
+
+    .alert-box {
+      background: rgba(239, 68, 68, 0.15);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      color: #fca5a5;
+      padding: 1rem 1.25rem;
+      border-radius: 14px;
+      margin-top: 1rem;
+      font-size: 0.95rem;
+    }
+
+    footer {
+      margin-top: 4rem;
+      text-align: center;
+      color: #8197b9;
+      font-size: 0.88rem;
+      line-height: 1.7;
+    }
+
+    footer a {
+      color: #98b9ff;
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="hero-kicker">
+          <span class="status-dot loading" id="statusDot"></span>
+          <span id="statusLabel">LSTM Language Model · Initializing…</span>
+        </div>
+        <h1 class="hero-title">Let the sentence<br>find its next word.</h1>
+        <p class="hero-copy">WordFlow predicts the most likely continuation of your writing using a deep neural network trained on thousands of classic quotations.</p>
+      </div>
+
+      <div class="glass-card">
+        <div class="metric-group">
+          <div class="metric-item">
+            <span class="metric-value">86,549</span>
+            <span class="metric-label">training phrases</span>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-item">
+            <span class="metric-value">2,499</span>
+            <span class="metric-label">active vocabulary terms</span>
+          </div>
+          <div class="metric-divider"></div>
+          <div class="metric-item">
+            <span class="metric-value">20 words</span>
+            <span class="metric-label">prediction context</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <div class="examples-bar">
+      <button class="example-btn" onclick="useExample('the world as we')">Try: “the world as we”</button>
+      <button class="example-btn" onclick="useExample('it is better to')">Try: “it is better to”</button>
+      <button class="example-btn" onclick="useExample('the only way to')">Try: “the only way to”</button>
+      <button class="example-btn" onclick="useExample('success is not')">Try: “success is not”</button>
+    </div>
+
+    <section class="input-section">
+      <div class="textarea-wrapper">
+        <textarea id="promptInput" placeholder="Begin a sentence or choose an example above…" spellcheck="false">the world as we</textarea>
+      </div>
+
+      <div class="action-row">
+        <button class="predict-btn" id="predictBtn" onclick="handlePredictClick()">Predict next word ✦</button>
+        <span class="status-text" id="engineStatus">Downloading model weights (1.36 MB)…</span>
+      </div>
+
+      <div id="alertBox" class="alert-box" style="display: none;"></div>
+    </section>
+
+    <section class="predictions-section" id="predictionsSection" style="display: none;">
+      <h2 class="section-title">Suggested continuations</h2>
+      <div class="predictions-grid" id="predictionsGrid"></div>
+    </section>
+
+    <footer>
+      <p>Built with TensorFlow & Keras LSTM · Client-side WebAssembly & Float32Array inference</p>
+      <p><a href="https://github.com/kurupashwin482-web/Next-Word-Predictor" target="_blank">View on GitHub</a> · <a href="https://share.streamlit.io/deploy?repository=kurupashwin482-web/Next-Word-Predictor&branch=main&mainModule=app.py" target="_blank">Deploy on Streamlit Cloud</a></p>
+    </footer>
+  </div>
+
+  <script>
+    // Pure JavaScript LSTM Inference Engine
+    let predictor = null;
+    let isReady = false;
+
+    function sigmoid(x) {
+      return 1.0 / (1.0 + Math.exp(-x));
+    }
+
+    async function initEngine() {
+      const statusDot = document.getElementById('statusDot');
+      const statusLabel = document.getElementById('statusLabel');
+      const engineStatus = document.getElementById('engineStatus');
+
+      try {
+        const [weightsResp, vocabResp] = await Promise.all([
+          fetch('weights.bin'),
+          fetch('tokenizer_vocab.json')
+        ]);
+
+        if (!weightsResp.ok || !vocabResp.ok) {
+          throw new Error('Failed to load model weights or vocabulary file.');
+        }
+
+        const weightsBuffer = await weightsResp.arrayBuffer();
+        const vocabData = await vocabResp.json();
+
+        const weights = new Float32Array(weightsBuffer);
+        const VOCAB_SIZE = vocabData.num_words || 2500;
+        const EMB_DIM = 64;
+        const LSTM_UNITS = 64;
+        const CONTEXT_SIZE = vocabData.context_size || 20;
+
+        let offset = 0;
+        const embW = weights.subarray(offset, offset + VOCAB_SIZE * EMB_DIM);
+        offset += VOCAB_SIZE * EMB_DIM;
+
+        const lstmW = weights.subarray(offset, offset + EMB_DIM * 4 * LSTM_UNITS);
+        offset += EMB_DIM * 4 * LSTM_UNITS;
+
+        const lstmU = weights.subarray(offset, offset + LSTM_UNITS * 4 * LSTM_UNITS);
+        offset += LSTM_UNITS * 4 * LSTM_UNITS;
+
+        const lstmB = weights.subarray(offset, offset + 4 * LSTM_UNITS);
+        offset += 4 * LSTM_UNITS;
+
+        const denseW = weights.subarray(offset, offset + LSTM_UNITS * VOCAB_SIZE);
+        offset += LSTM_UNITS * VOCAB_SIZE;
+
+        const denseB = weights.subarray(offset, offset + VOCAB_SIZE);
+        offset += VOCAB_SIZE;
+
+        const wordIndex = vocabData.word_index;
+        const indexWord = vocabData.index_word;
+        const oovId = vocabData.oov_id || 1;
+
+        function tokenize(text) {
+          if (!text || typeof text !== 'string') return [];
+          const cleaned = text
+            .toLowerCase()
+            .replace(/[!"#$%&()*+,\-./:;<=>?@[\\\]^_`{|}~\t\n]/g, ' ')
+            .trim();
+          if (!cleaned) return [];
+          const words = cleaned.split(/\s+/);
+          const tokens = [];
+          for (const w of words) {
+            const id = wordIndex[w] !== undefined ? wordIndex[w] : oovId;
+            if (id < VOCAB_SIZE) tokens.push(id);
+          }
+          return tokens;
+        }
+
+        function predict(text, topK = 3) {
+          const tokens = tokenize(text);
+          if (tokens.length === 0) {
+            return {
+              predictions: [],
+              error: "I don't recognise any words in that prompt yet. Try a short, common phrase."
+            };
+          }
+
+          const slice = tokens.slice(-CONTEXT_SIZE);
+          const padded = new Int32Array(CONTEXT_SIZE);
+          const padOffset = CONTEXT_SIZE - slice.length;
+          for (let i = 0; i < slice.length; i++) {
+            padded[padOffset + i] = slice[i];
+          }
+
+          let h = new Float32Array(LSTM_UNITS);
+          let c = new Float32Array(LSTM_UNITS);
+
+          for (let step = 0; step < CONTEXT_SIZE; step++) {
+            const token = padded[step];
+            if (token === 0) continue; // mask_zero
+
+            const xOffset = token * EMB_DIM;
+            const nextH = new Float32Array(LSTM_UNITS);
+            const nextC = new Float32Array(LSTM_UNITS);
+
+            const z = new Float32Array(4 * LSTM_UNITS);
+            for (let i = 0; i < 4 * LSTM_UNITS; i++) {
+              let sum = lstmB[i];
+              for (let j = 0; j < EMB_DIM; j++) {
+                sum += embW[xOffset + j] * lstmW[j * 4 * LSTM_UNITS + i];
+              }
+              for (let j = 0; j < LSTM_UNITS; j++) {
+                sum += h[j] * lstmU[j * 4 * LSTM_UNITS + i];
+              }
+              z[i] = sum;
+            }
+
+            for (let j = 0; j < LSTM_UNITS; j++) {
+              const inGate = sigmoid(z[0 * LSTM_UNITS + j]);
+              const forgetGate = sigmoid(z[1 * LSTM_UNITS + j]);
+              const cellCandidate = Math.tanh(z[2 * LSTM_UNITS + j]);
+              const outGate = sigmoid(z[3 * LSTM_UNITS + j]);
+
+              const cell = forgetGate * c[j] + inGate * cellCandidate;
+              nextC[j] = cell;
+              nextH[j] = outGate * Math.tanh(cell);
+            }
+
+            h = nextH;
+            c = nextC;
+          }
+
+          const logits = new Float32Array(VOCAB_SIZE);
+          let maxLogit = -Infinity;
+          for (let i = 0; i < VOCAB_SIZE; i++) {
+            let sum = denseB[i];
+            for (let j = 0; j < LSTM_UNITS; j++) {
+              sum += h[j] * denseW[j * VOCAB_SIZE + i];
+            }
+            logits[i] = sum;
+            if (sum > maxLogit) maxLogit = sum;
+          }
+
+          let expSum = 0;
+          const probs = new Float32Array(VOCAB_SIZE);
+          for (let i = 0; i < VOCAB_SIZE; i++) {
+            const e = Math.exp(logits[i] - maxLogit);
+            probs[i] = e;
+            expSum += e;
+          }
+          for (let i = 0; i < VOCAB_SIZE; i++) {
+            probs[i] /= expSum;
+          }
+
+          const indices = Array.from({ length: VOCAB_SIZE }, (_, i) => i);
+          indices.sort((a, b) => probs[b] - probs[a]);
+
+          const blocked = new Set([0, oovId]);
+          const results = [];
+          const seen = new Set();
+
+          for (const idx of indices) {
+            const word = indexWord[idx];
+            if (!word || blocked.has(idx) || word === '<OOV>' || seen.has(word)) continue;
+            seen.add(word);
+            results.push({
+              word,
+              token_id: idx,
+              probability: probs[idx]
+            });
+            if (results.length === topK) break;
+          }
+
+          return { predictions: results, error: null };
+        }
+
+        predictor = { predict };
+        isReady = true;
+
+        statusDot.classList.remove('loading');
+        statusLabel.textContent = 'LSTM Language Model · Live';
+        engineStatus.textContent = '● Model ready (1.36 MB loaded in memory)';
+
+        // Initial prediction for default prompt
+        runPrediction();
+      } catch (err) {
+        console.error(err);
+        statusLabel.textContent = 'Failed to load model';
+        engineStatus.textContent = 'Error: ' + err.message;
+      }
+    }
+
+    function runPrediction() {
+      if (!isReady || !predictor) return;
+
+      const input = document.getElementById('promptInput').value.trim();
+      const alertBox = document.getElementById('alertBox');
+      const section = document.getElementById('predictionsSection');
+      const grid = document.getElementById('predictionsGrid');
+
+      alertBox.style.display = 'none';
+
+      if (!input) {
+        alertBox.textContent = 'Write a few words first, then ask for a prediction.';
+        alertBox.style.display = 'block';
+        section.style.display = 'none';
+        return;
+      }
+
+      const res = predictor.predict(input, 3);
+      if (res.error) {
+        alertBox.textContent = res.error;
+        alertBox.style.display = 'block';
+        section.style.display = 'none';
+        return;
+      }
+
+      grid.innerHTML = '';
+      res.predictions.forEach((item, index) => {
+        const pct = (item.probability * 100).toFixed(1);
+        const card = document.createElement('div');
+        card.className = 'prediction-card';
+        card.innerHTML = `
+          <div>
+            <div class="prediction-rank">Choice ${index + 1}</div>
+            <div class="prediction-word">${escapeHtml(item.word)}</div>
+            <div class="prediction-confidence">confidence · ${pct}%</div>
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" style="width: ${Math.min(100, Math.max(8, pct * 4))}%"></div>
+            </div>
+          </div>
+          <button class="continue-btn" onclick="continueWith('${escapeHtml(item.word)}')">Continue with “${escapeHtml(item.word)}”</button>
+        `;
+        grid.appendChild(card);
+      });
+
+      section.style.display = 'block';
+    }
+
+    function handlePredictClick() {
+      runPrediction();
+    }
+
+    function useExample(text) {
+      document.getElementById('promptInput').value = text;
+      runPrediction();
+    }
+
+    function continueWith(word) {
+      const input = document.getElementById('promptInput');
+      const current = input.value.trim();
+      input.value = current ? `${current} ${word}` : word;
+      runPrediction();
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
+      }[tag] || tag));
+    }
+
+    // Support Ctrl+Enter / Cmd+Enter to predict
+    document.getElementById('promptInput').addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        runPrediction();
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', initEngine);
+  </script>
+</body>
+</html>

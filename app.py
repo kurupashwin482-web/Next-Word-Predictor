@@ -76,11 +76,13 @@ def predict_words(model, tokenizer, metadata: dict[str, object], prompt: str, li
 
 def use_example(example: str) -> None:
     st.session_state.prompt = example
+    st.session_state.should_predict = True
 
 
 def continue_with(word: str) -> None:
     current = normalise_prompt(st.session_state.get("prompt", ""))
     st.session_state.prompt = f"{current} {word}".strip()
+    st.session_state.should_predict = True
 
 
 st.markdown(
@@ -159,7 +161,10 @@ with st.form("prediction-form", clear_on_submit=False):
     submitted = st.form_submit_button("Predict next word ✦", use_container_width=True)
 
 if submitted:
-    cleaned = normalise_prompt(prompt)
+    st.session_state.should_predict = True
+
+if st.session_state.get("should_predict", False):
+    cleaned = normalise_prompt(st.session_state.get("prompt", ""))
     if not cleaned:
         st.warning("Write a few words first, then ask for a prediction.")
     else:
@@ -169,6 +174,7 @@ if submitted:
         elif predictions:
             st.markdown("### Suggested continuations")
             prediction_columns = st.columns(len(predictions))
+            prompt_hash = abs(hash(cleaned)) % 100000
             for rank, (column, (word, probability)) in enumerate(zip(prediction_columns, predictions, strict=True), start=1):
                 with column:
                     st.markdown('<div class="glass-card">', unsafe_allow_html=True)
@@ -176,6 +182,6 @@ if submitted:
                     st.markdown(f'<p class="prediction-word">{word}</p>', unsafe_allow_html=True)
                     st.markdown(f'<p class="prediction-score">confidence · {probability:.1%}</p>', unsafe_allow_html=True)
                     st.markdown('</div>', unsafe_allow_html=True)
-                    st.button(f"Continue with “{word}”", key=f"continue-{rank}-{word}", use_container_width=True, on_click=continue_with, args=(word,))
+                    st.button(f"Continue with “{word}”", key=f"continue-{rank}-{word}-{prompt_hash}", use_container_width=True, on_click=continue_with, args=(word,))
 
 st.markdown("<br><p style='color:#8197b9; text-align:center;'>Built with TensorFlow, an LSTM network, and Streamlit · Predictions are suggestions, not facts.</p>", unsafe_allow_html=True)

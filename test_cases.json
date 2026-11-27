@@ -1,0 +1,145 @@
+[
+  {
+    "prompt": "the world as we",
+    "tokens": [
+      2,
+      62,
+      31,
+      20
+    ],
+    "top_words": [
+      {
+        "word": "are",
+        "token_id": 15,
+        "probability": 0.08622711151838303
+      },
+      {
+        "word": "can",
+        "token_id": 26,
+        "probability": 0.05821854621171951
+      },
+      {
+        "word": "have",
+        "token_id": 18,
+        "probability": 0.04534672200679779
+      },
+      {
+        "word": "will",
+        "token_id": 29,
+        "probability": 0.03214360028505325
+      },
+      {
+        "word": "know",
+        "token_id": 50,
+        "probability": 0.025746658444404602
+      }
+    ]
+  },
+  {
+    "prompt": "it is better to",
+    "tokens": [
+      11,
+      8,
+      148,
+      4
+    ],
+    "top_words": [
+      {
+        "word": "be",
+        "token_id": 13,
+        "probability": 0.09095002710819244
+      },
+      {
+        "word": "the",
+        "token_id": 2,
+        "probability": 0.033909328281879425
+      },
+      {
+        "word": "love",
+        "token_id": 25,
+        "probability": 0.023120654746890068
+      },
+      {
+        "word": "do",
+        "token_id": 33,
+        "probability": 0.02100040204823017
+      },
+      {
+        "word": "live",
+        "token_id": 81,
+        "probability": 0.018969383090734482
+      }
+    ]
+  },
+  {
+    "prompt": "the only way to",
+    "tokens": [
+      2,
+      54,
+      79,
+      4
+    ],
+    "top_words": [
+      {
+        "word": "be",
+        "token_id": 13,
+        "probability": 0.1008172482252121
+      },
+      {
+        "word": "the",
+        "token_id": 2,
+        "probability": 0.02535899728536606
+      },
+      {
+        "word": "love",
+        "token_id": 25,
+        "probability": 0.02114219218492508
+      },
+      {
+        "word": "do",
+        "token_id": 33,
+        "probability": 0.0211099274456501
+      },
+      {
+        "word": "make",
+        "token_id": 66,
+        "probability": 0.019467994570732117
+      }
+    ]
+  },
+  {
+    "prompt": "success is not",
+    "tokens": [
+      449,
+      8,
+      14
+    ],
+    "top_words": [
+      {
+        "word": "the",
+        "token_id": 2,
+        "probability": 0.04665789008140564
+      },
+      {
+        "word": "a",
+        "token_id": 6,
+        "probability": 0.035981953144073486
+      },
+      {
+        "word": "not",
+        "token_id": 14,
+        "probability": 0.02889789640903473
+      },
+      {
+        "word": "to",
+        "token_id": 4,
+        "probability": 0.025380823761224747
+      },
+      {
+        "word": "you",
+        "token_id": 3,
+        "probability": 0.011475774459540844
+      }
+    ]
+  }
+]

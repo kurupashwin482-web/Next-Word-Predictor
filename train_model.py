@@ -134,6 +134,12 @@ def main() -> None:
     METADATA_PATH.write_text(json.dumps(metadata, indent=2), encoding="utf-8")
     print(f"Saved model to {MODEL_PATH.name}.")
 
+    try:
+        from export_weights import main as export_for_web
+        export_for_web()
+    except Exception as exc:
+        print(f"Note: Web weights export skipped: {exc}")
+
 
 if __name__ == "__main__":
     main()
